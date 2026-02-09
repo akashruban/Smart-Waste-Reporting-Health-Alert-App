@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Gamified Quiz Platform</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#7c3aed; --accent2:#06b6d4;
+    --muted:#94a3b8; --glass: rgba(255,255,255,0.04);
+    --success: #16a34a; --danger:#ef4444;
+  }
+  *{box-sizing:border-box;font-family:Inter,Segoe UI,Arial;margin:0;padding:0;color:#e6eef8}
+  body{background:linear-gradient(180deg,#041026 0%, #071331 60%);min-height:100vh;padding:20px;}
+  .container{max-width:1100px;margin:18px auto;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(2,6,23,0.6);display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:12px;padding:18px 22px;background:linear-gradient(90deg, rgba(124,58,237,0.14), rgba(6,182,212,0.08));border-bottom:1px solid rgba(255,255,255,0.03)}
+  header h1{font-size:20px;letter-spacing:0.6px}
+  main{display:flex;gap:20px;padding:20px;flex-wrap:wrap}
+  /* left column */
+  .left{flex:1 1 320px;min-width:300px;padding:16px}
+  .card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.03)}
+  .profile-top{display:flex;gap:12px;align-items:center}
+  .avatar{width:72px;height:72px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+  .pname{flex:1}
+  .pname h2{font-size:18px;margin-bottom:4px}
+  .pname p{color:var(--muted);font-size:13px}
+  .edit-btn{background:transparent;border:1px dashed rgba(255,255,255,0.06);padding:6px 10px;border-radius:8px;cursor:pointer;color:var(--accent)}
+  .stat-grid{display:flex;gap:8px;margin-top:12px}
+  .stat{flex:1;background:var(--glass);padding:10px;border-radius:8px;text-align:center}
+  .stat h3{font-size:18px;margin-bottom:4px}
+  .stat p{color:var(--muted);font-size:13px}
+  /* quiz area */
+  .quiz-area{flex:2 1 520px;min-width:320px}
+  .question-box{display:flex;flex-direction:column;gap:12px}
+  .qmeta{display:flex;justify-content:space-between;align-items:center}
+  .qmeta .timer{font-weight:700;background:rgba(0,0,0,0.3);padding:8px 10px;border-radius:8px}
+  .qtext{font-size:18px;padding:14px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+  .options{display:flex;flex-direction:column;gap:8px}
+  .opt{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+  .opt.correct{border-color:var(--success);background:rgba(22,163,74,0.08)}
+  .opt.wrong{border-color:var(--danger);background:rgba(239,68,68,0.06)}
+  .hint-row{display:flex;gap:8px;align-items:center}
+  .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+  .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--accent)}
+  .leaderboard{max-height:240px;overflow:auto}
+  .leader-row{display:flex;justify-content:space-between;padding:8px 6px;border-bottom:1px dashed rgba(255,255,255,0.02)}
+  /* login modal / screen */
+  #app-screen{min-height:70vh;display:flex;flex-direction:column}
+  .auth-wrap{display:flex;gap:22px;align-items:center;justify-content:center;padding:40px}
+  .auth-card{width:420px}
+  .form-group{display:flex;flex-direction:column;margin-bottom:12px}
+  .form-group label{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .form-group input, .form-group textarea, .form-group select{
+    padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;
+  }
+  .error{color:var(--danger);font-size:13px;margin-top:6px}
+  .small{font-size:13px;color:var(--muted)}
+  footer{padding:14px 20px;border-top:1px solid rgba(255,255,255,0.03);text-align:center;color:var(--muted)}
+  @media(max-width:880px){
+    main{flex-direction:column}
+    .left,.quiz-area{min-width:auto}
+  }
+</style>
+</head>
+<body>
+<div class="container" id="app">
+  <header>
+    <img src="" alt="" style="width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));display:inline-block">
+    <h1>SAMURAI Quiz — Gamified Learning</h1>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+      <button class="btn" id="to-dashboard" style="display:none">Dashboard</button>
+      <button class="btn secondary" id="logout" style="display:none">Logout</button>
+    </div>
+  </header>
+
+  <div id="app-screen">
+    <!-- AUTH / Login View -->
+    <div id="auth-view" class="auth-wrap">
+      <div class="auth-card card">
+        <h2 style="margin-bottom:6px">Welcome 👋</h2>
+        <p class="small" style="margin-bottom:12px">Sign up or login to start the gamified quizzes (local-only demo)</p>
+
+        <div id="auth-forms">
+          <div id="login-form">
+            <div class="form-group">
+              <label>Phone number</label>
+              <input id="login-phone" placeholder="10 digit phone" />
+              <div class="error" id="err-login-phone" style="display:none"></div>
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input id="login-pass" type="password" placeholder="min 6 characters" />
+              <div class="error" id="err-login-pass" style="display:none"></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn" id="btn-login">Login</button>
+              <button class="btn secondary" id="show-register">Register</button>
+            </div>
+            <div style="margin-top:10px" class="small">No account? Click Register.</div>
+          </div>
+
+          <div id="register-form" style="display:none">
+            <div class="form-group">
+              <label>Full name</label>
+              <input id="reg-name" placeholder="Your name" />
+              <div class="error" id="err-reg-name" style="display:none"></div>
+            </div>
+            <div class="form-group">
+              <label>Phone number</label>
+              <input id="reg-phone" placeholder="10 digit phone" />
+              <div class="error" id="err-reg-phone" style="display:none"></div>
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input id="reg-pass" type="password" placeholder="min 6 characters" />
+              <div class="error" id="err-reg-pass" style="display:none"></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="btn-register">Create account</button>
+              <button class="btn secondary" id="show-login">Back to login</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="width:420px">
+        <h3 style="margin-bottom:8px">How it works</h3>
+        <ul class="small" style="line-height:1.6">
+          <li>100 quiz questions. Each question has a timer and a hint.</li>
+          <li>Using hint reduces points for that question.</li>
+          <li>Correct answers increase leaderboard points and unlock rewards.</li>
+          <li>Profile and leaderboard persist locally in your browser (localStorage).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Dashboard / Quiz view -->
+    <main id="dashboard-view" style="display:none">
+      <div class="left">
+        <div class="card">
+          <div class="profile-top">
+            <div class="avatar" id="avatar-display">U</div>
+            <div class="pname">
+              <h2 id="display-name">User</h2>
+              <p id="display-phone" class="small">+91 0000000000</p>
+            </div>
+            <button class="edit-btn" id="edit-profile-btn">Edit</button>
+          </div>
+          <div id="edit-profile" style="display:none;margin-top:12px">
+            <div class="form-group">
+              <label>Full name</label>
+              <input id="profile-name" />
+            </div>
+            <div class="form-group">
+              <label>Bio</label>
+              <textarea id="profile-bio" rows="3" placeholder="A little about you"></textarea>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="save-profile">Save</button>
+              <button class="btn secondary" id="cancel-edit">Cancel</button>
+            </div>
+          </div>
+          <div class="stat-grid" style="margin-top:12px">
+            <div class="stat">
+              <h3 id="stat-score">0</h3>
+              <p>Total Points</p>
+            </div>
+            <div class="stat">
+              <h3 id="stat-correct">0</h3>
+              <p>Correct Answers</p>
+            </div>
+            <div class="stat">
+              <h3 id="stat-quiznum">1/100</h3>
+              <p>Question</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:8px">Rewards & Badges</h3>
+          <div id="badges" class="small">
+            <div>No badges yet. Get points to earn badges!</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:8px">Leaderboard</h3>
+          <div class="leaderboard" id="leaderboard-list"></div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn" id="clear-leader">Clear Leaderboard</button>
+            <button class="btn secondary" id="export-leader">Export (JSON)</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="quiz-area">
+        <div class="card question-box">
+          <div class="qmeta">
+            <div>Category: <strong id="q-category">General</strong></div>
+            <div class="timer">Time left: <span id="time-left">30</span>s</div>
+          </div>
+
+          <div class="qtext" id="question-text">Question will appear here</div>
+
+          <div class="options" id="options-list"></div>
+
+          <div class="hint-row">
+            <div style="flex:1">
+              <button class="btn secondary" id="btn-hint">Show Hint (-20% points)</button>
+              <div id="hint-text" class="small" style="margin-top:8px;color:var(--muted)"></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="btn-skip">Skip</button>
+              <button class="btn" id="btn-next" style="display:none">Next</button>
+            </div>
+          </div>
+
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:8px">Instructions</h3>
+          <ol class="small">
+            <li>Answer before timer ends. Each question base points = 100.</li>
+            <li>Remaining seconds are converted to bonus points.</li>
+            <li>Hint reduces potential question points by 20%.</li>
+            <li>Leaderboard updates after each answered question.</li>
+          </ol>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer>Made for SAMURAI — Gamified Environmental Education (Demo). Data stored locally.</footer>
+</div>
+
+<script>
+/* -------------------------
+   Simple Data & Utilities
+   ------------------------- */
+const STORAGE_PREFIX = 'samurai_quiz_v1_';
+
+function save(key, val){ localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(val)); }
+function load(key, defaultVal=null){
+  const v = localStorage.getItem(STORAGE_PREFIX + key);
+  return v ? JSON.parse(v) : defaultVal;
+}
+function now(){ return Date.now(); }
+
+function validatePhone(p){ return /^\d{10}$/.test(p); }
+function validatePass(p){ return typeof p === 'string' && p.length >= 6; }
+
+/* -------------------------
+   USERS & AUTH (local)
+   ------------------------- */
+// user accounts stored in object: {phone: {name,phone,pass,profile}}
+let accounts = load('accounts', {});
+let currentUser = load('currentUser', null);
+
+/* -------------------------
+   QUESTIONS: 20 example + 80 placeholders
+   ------------------------- */
+let questions = [
+  // 20 meaningful sample questions (category/hint/opts/correct)
+  {id:1,q:"What is the main greenhouse gas responsible for recent global warming?",cat:"Environment",hint:"It's emitted when we burn fossil fuels and also absorbed by plants.",opts:["Carbon Dioxide","Oxygen","Nitrogen","Helium"],ans:0},
+  {id:2,q:"Which renewable energy source converts sunlight into electricity?",cat:"Science",hint:"Think photovoltaic panels.",opts:["Solar Power","Coal Power","Nuclear Power","Natural Gas"],ans:0},
+  {id:3,q:"What does 'biodiversity' refer to?",cat:"Environment",hint:"It's about variety in nature.",opts:["Variety of life","Only plants","Only animals","Water quality"],ans:0},
+  {id:4,q:"Which of these reduces waste by turning food scraps into soil?",cat:"Sustainability",hint:"It's a natural recycling process.",opts:["Composting","Incineration","Landfilling","Freezing"],ans:0},
+  {id:5,q:"Which instrument measures air temperature?",cat:"Science",hint:"Common in weather stations.",opts:["Thermometer","Barometer","Anemometer","Hygrometer"],ans:0},
+  {id:6,q:"What is an example of a non-renewable resource?",cat:"Environment",hint:"Formed over millions of years and burned for energy.",opts:["Coal","Wind","Solar","Hydropower"],ans:0},
+  {id:7,q:"Which practice saves water in agriculture?",cat:"Sustainability",hint:"Drip vs flood irrigation.",opts:["Drip irrigation","Flood irrigation","Overwatering","No irrigation"],ans:0},
+  {id:8,q:"What is the unit for measuring electric current?",cat:"Science",hint:"Symbol is 'A'.",opts:["Ampere","Watt","Volt","Ohm"],ans:0},
+  {id:9,q:"Which layer of the atmosphere contains the ozone layer?",cat:"Science",hint:"It's above the troposphere.",opts:["Stratosphere","Troposphere","Mesosphere","Thermosphere"],ans:0},
+  {id:10,q:"Planting trees primarily helps mitigate what?",cat:"Environment",hint:"Trees absorb a greenhouse gas.",opts:["Carbon dioxide","Noise","Soil erosion","Solar radiation"],ans:0},
+  {id:11,q:"Which diet choice generally has lower environmental footprint?",cat:"Lifestyle",hint:"Less meat often reduces footprint.",opts:["Plant-based","High red-meat","Highly processed","Fast food"],ans:0},
+  {id:12,q:"What is 'upcycling'?",cat:"Sustainability",hint:"Making something of higher value from waste.",opts:["Transforming waste into better products","Throwing away","Burning waste","Landfilling"],ans:0},
+  {id:13,q:"Which habitat is most at risk from sea level rise?",cat:"Environment",hint:"Low-lying coastal areas.",opts:["Coastal wetlands","Mountains","Deserts","Forests"],ans:0},
+  {id:14,q:"Which action saves electricity at home?",cat:"Lifestyle",hint:"Turn it off when unused.",opts:["Switch off lights when leaving","Keeping lights on always","Opening fridge door","Using incandescent bulbs"],ans:0},
+  {id:15,q:"What does 'sustainable' mean?",cat:"General",hint:"Able to be maintained long-term without depletion.",opts:["Maintainable long-term","Cheap","Expensive","Difficult"],ans:0},
+  {id:16,q:"Which process produces oxygen in nature?",cat:"Science",hint:"Plants do this using sunlight.",opts:["Photosynthesis","Combustion","Respiration","Fermentation"],ans:0},
+  {id:17,q:"Which energy source produces almost no direct CO2 emissions?",cat:"Energy",hint:"Works with flowing water.",opts:["Hydropower","Coal","Diesel","Gasoline"],ans:0},
+  {id:18,q:"What does 'recycle' mean?",cat:"Sustainability",hint:"Make new items from old materials.",opts:["Convert waste into new materials","Burn it","Bury it","Sell it"],ans:0},
+  {id:19,q:"Which is a benefit of public transport over private cars?",cat:"Urban",hint:"Reduces vehicles on road per person.",opts:["Lower emissions per passenger","More traffic","Higher costs per person","Less convenience always"],ans:0},
+  {id:20,q:"Which practice helps conserve soil moisture?",cat:"Agriculture",hint:"Cover the soil surface to reduce evaporation.",opts:["Mulching","Tilling","Burning","Overwatering"],ans:0},
+];
+
+// generate 80 placeholder questions (IDs 21..100)
+for(let i=21;i<=100;i++){
+  questions.push({
+    id:i,
+    q:`Sample question ${i}: Which option is best?`,
+    cat: (i%2==0) ? "General" : "Practice",
+    hint: `This is a hint for sample question ${i}.`,
+    opts:[
+      `Option A for Q${i}`,
+      `Option B for Q${i}`,
+      `Option C for Q${i}`,
+      `Option D for Q${i}`
+    ],
+    ans: 0 // default correct is first option; replace with real data if desired
+  });
+}
+
+/* -------------------------
+   Quiz State
+   ------------------------- */
+let state = {
+  currentIndex: 0, // 0-based
+  timePerQuestion: 30,
+  timer: null,
+  timeLeft: 30,
+  score: 0,
+  correctCount: 0,
+  usedHint: false
+};
+
+/* -------------------------
+   DOM refs
+   ------------------------- */
+const authView = document.getElementById('auth-view');
+const dashboardView = document.getElementById('dashboard-view');
+const btnLogin = document.getElementById('btn-login');
+const btnRegister = document.getElementById('btn-register');
+const showRegister = document.getElementById('show-register');
+const showLogin = document.getElementById('show-login');
+const toDashboard = document.getElementById('to-dashboard');
+const logoutBtn = document.getElementById('logout');
+
+const displayName = document.getElementById('display-name');
+const displayPhone = document.getElementById('display-phone');
+const avatarDisplay = document.getElementById('avatar-display');
+
+const statScore = document.getElementById('stat-score');
+const statCorrect = document.getElementById('stat-correct');
+const statQuiznum = document.getElementById('stat-quiznum');
+
+const editProfileBtn = document.getElementById('edit-profile-btn');
+const editProfileDiv = document.getElementById('edit-profile');
+const saveProfileBtn = document.getElementById('save-profile');
+const cancelEditBtn = document.getElementById('cancel-edit');
+const profileNameInput = document.getElementById('profile-name');
+const profileBioInput = document.getElementById('profile-bio');
+const badgesDiv = document.getElementById('badges');
+
+const qCategory = document.getElementById('q-category');
+const qText = document.getElementById('question-text');
+const optionsList = document.getElementById('options-list');
+const timeLeftSpan = document.getElementById('time-left');
+const btnHint = document.getElementById('btn-hint');
+const hintText = document.getElementById('hint-text');
+const btnSkip = document.getElementById('btn-skip');
+const btnNext = document.getElementById('btn-next');
+
+const leaderboardList = document.getElementById('leaderboard-list');
+const clearLeaderBtn = document.getElementById('clear-leader');
+const exportLeaderBtn = document.getElementById('export-leader');
+
+/* -------------------------
+   AUTH functions
+   ------------------------- */
+function showRegisterForm(){
+  document.getElementById('login-form').style.display='none';
+  document.getElementById('register-form').style.display='block';
+}
+function showLoginForm(){
+  document.getElementById('register-form').style.display='none';
+  document.getElementById('login-form').style.display='block';
+}
+
+document.getElementById('show-register').addEventListener('click', showRegisterForm);
+document.getElementById('show-login').addEventListener('click', showLoginForm);
+
+btnRegister.addEventListener('click', ()=>{
+  const name = document.getElementById('reg-name').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+
+  // reset errs
+  ['err-reg-name','err-reg-phone','err-reg-pass'].forEach(id=>document.getElementById(id).style.display='none');
+
+  let ok=true;
+  if(name.length<2){ document.getElementById('err-reg-name').textContent='Enter a real name.'; document.getElementById('err-reg-name').style.display='block'; ok=false; }
+  if(!validatePhone(phone)){ document.getElementById('err-reg-phone').textContent='Phone must be 10 digits.'; document.getElementById('err-reg-phone').style.display='block'; ok=false; }
+  if(!validatePass(pass)){ document.getElementById('err-reg-pass').textContent='Password must be >=6 chars.'; document.getElementById('err-reg-pass').style.display='block'; ok=false; }
+
+  if(!ok) return;
+
+  if(accounts[phone]){ document.getElementById('err-reg-phone').textContent='Phone already registered. Login instead.'; document.getElementById('err-reg-phone').style.display='block'; return; }
+
+  accounts[phone] = {name, phone, pass, profile:{bio:'', avatarInitial:name[0].toUpperCase()}};
+  save('accounts', accounts);
+  alert('Account created! Please login.');
+  showLoginForm();
+});
+
+btnLogin.addEventListener('click', ()=>{
+  const phone = document.getElementById('login-phone').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  ['err-login-phone','err-login-pass'].forEach(id=>document.getElementById(id).style.display='none');
+  let ok=true;
+  if(!validatePhone(phone)){ document.getElementById('err-login-phone').textContent='Phone must be 10 digits.'; document.getElementById('err-login-phone').style.display='block'; ok=false; }
+  if(!validatePass(pass)){ document.getElementById('err-login-pass').textContent='Password must be >=6 chars.'; document.getElementById('err-login-pass').style.display='block'; ok=false; }
+  if(!ok) return;
+  const acc = accounts[phone];
+  if(!acc || acc.pass !== pass){ document.getElementById('err-login-pass').textContent='Invalid phone or password.'; document.getElementById('err-login-pass').style.display='block'; return; }
+  currentUser = phone;
+  save('currentUser', currentUser);
+  // Reset quiz progress per login (optional) - let's keep per user saved scores separate
+  ensureUserProgress(phone);
+  showDashboard();
+});
+
+/* -------------------------
+   USER PROGRESS & LEADERBOARD
+   ------------------------- */
+function ensureUserProgress(phone){
+  let progress = load('progress', {});
+  if(!progress[phone]){
+    progress[phone] = {score:0,correct:0,index:0,badges:[],profile:accounts[phone].profile || {}};
+    save('progress', progress);
+  }
+}
+
+function getProgress(){ let p = load('progress', {}); return p[currentUser] || {score:0,correct:0,index:0,badges:[],profile:{}}; }
+function saveProgress(newp){ let all = load('progress', {}); all[currentUser] = newp; save('progress', all); }
+
+function updateLeaderboardEntry(name, phone, score){
+  let lb = load('leaderboard', []);
+  const foundIndex = lb.findIndex(x=>x.phone===phone);
+  if(foundIndex>=0) lb[foundIndex].score = score; else lb.push({name,phone,score});
+  lb.sort((a,b)=>b.score-a.score);
+  save('leaderboard', lb);
+}
+
+/* -------------------------
+   UI: Dashboard show/hide
+   ------------------------- */
+function showDashboard(){
+  authView.style.display='none';
+  dashboardView.style.display='flex';
+  document.getElementById('to-dashboard').style.display='inline-block';
+  logoutBtn.style.display='inline-block';
+  document.getElementById('app-screen').style.background='transparent';
+  renderProfile();
+  loadProgressToState();
+  loadQuestion(state.currentIndex);
+  renderStats();
+  renderLeaderboard();
+  renderBadges();
+}
+
+function logout(){
+  currentUser = null;
+  save('currentUser', null);
+  authView.style.display='flex';
+  dashboardView.style.display='none';
+  document.getElementById('to-dashboard').style.display='none';
+  logoutBtn.style.display='none';
+  stopTimer();
+}
+toDashboard.addEventListener('click', showDashboard);
+logoutBtn.addEventListener('click', ()=>{
+  if(confirm('Logout?')) logout();
+});
+
+/* -------------------------
+   Profile edit
+   ------------------------- */
+editProfileBtn.addEventListener('click', ()=>{ editProfileDiv.style.display='block'; profileNameInput.value = accounts[currentUser].name || ''; profileBioInput.value = (getProgress().profile || {}).bio || ''; });
+cancelEditBtn.addEventListener('click', ()=>{ editProfileDiv.style.display='none'; });
+saveProfileBtn.addEventListener('click', ()=>{
+  const newName = profileNameInput.value.trim() || accounts[currentUser].name;
+  const newBio = profileBioInput.value.trim();
+  accounts[currentUser].name = newName;
+  accounts[currentUser].profile = accounts[currentUser].profile || {};
+  accounts[currentUser].profile.bio = newBio;
+  accounts[currentUser].profile.avatarInitial = newName[0]?.toUpperCase() || 'U';
+  save('accounts', accounts);
+
+  // save to progress profile too
+  let p = getProgress(); p.profile = p.profile || {}; p.profile.bio = newBio; saveProgress(p);
+
+  renderProfile();
+  editProfileDiv.style.display='none';
+});
+
+/* -------------------------
+   Render functions
+   ------------------------- */
+function renderProfile(){
+  const acc = accounts[currentUser];
+  const p = getProgress();
+  displayName.textContent = acc.name || 'User';
+  displayPhone.textContent = '+91 ' + (acc.phone || '');
+  avatarDisplay.textContent = (acc.profile && acc.profile.avatarInitial) ? acc.profile.avatarInitial : (acc.name[0]||'U').toUpperCase();
+  statScore.textContent = (p.score || 0);
+  statCorrect.textContent = (p.correct || 0);
+  statQuiznum.textContent = `${(p.index||0)+1}/${questions.length}`;
+}
+
+function renderStats(){
+  const p = getProgress();
+  statScore.textContent = p.score || 0;
+  statCorrect.textContent = p.correct || 0;
+  statQuiznum.textContent = `${(state.currentIndex||0)+1}/${questions.length}`;
+}
+
+/* -------------------------
+   Quiz engine
+   ------------------------- */
+function loadProgressToState(){
+  const p = getProgress();
+  state.currentIndex = p.index || 0;
+  state.score = p.score || 0;
+  state.correctCount = p.correct || 0;
+}
+
+function loadQuestion(idx){
+  // bounds
+  if(idx < 0) idx = 0;
+  if(idx >= questions.length) {
+    // quiz complete
+    showCompletion();
+    return;
+  }
+  state.currentIndex = idx;
+  state.timeLeft = state.timePerQuestion;
+  state.usedHint = false;
+  hintText.textContent = '';
+  btnNext.style.display = 'none';
+  btnSkip.style.display = 'inline-block';
+  qCategory.textContent = questions[idx].cat || 'General';
+  qText.textContent = `${questions[idx].id}. ${questions[idx].q}`;
+  // options
+  optionsList.innerHTML = '';
+  questions[idx].opts.forEach((opt, i)=>{
+    const div = document.createElement('div');
+    div.className = 'opt';
+    div.dataset.index = i;
+    div.innerHTML = `<div>${String.fromCharCode(65+i)}. ${opt}</div><div class="small"></div>`;
+    div.addEventListener('click', onSelectOption);
+    optionsList.appendChild(div);
+  });
+  renderStats();
+  startTimer();
+}
+
+function startTimer(){
+  stopTimer();
+  timeLeftSpan.textContent = state.timeLeft;
+  state.timer = setInterval(()=>{
+    state.timeLeft--;
+    timeLeftSpan.textContent = state.timeLeft;
+    if(state.timeLeft <= 0){
+      clearInterval(state.timer);
+      onTimeUp();
+    }
+  }, 1000);
+}
+function stopTimer(){ if(state.timer) { clearInterval(state.timer); state.timer = null; } }
+
+function onTimeUp(){
+  // treat as skip (no points). Show correct.
+  revealCorrect(false, 'Time up!');
+}
+
+/* -------------------------
+   Answer handling & scoring
+   ------------------------- */
+function onSelectOption(ev){
+  const optDiv = ev.currentTarget;
+  // prevent multiple selects
+  if(btnNext.style.display === 'inline-block') return;
+  const chosen = parseInt(optDiv.dataset.index);
+  stopTimer();
+  const q = questions[state.currentIndex];
+  const isCorrect = (chosen === q.ans);
+  // scoring
+  const base = 100;
+  const timeBonus = Math.max(0, Math.floor((state.timeLeft / state.timePerQuestion) * 50)); // up to 50
+  let points = isCorrect ? (base + timeBonus) : 0;
+  if(state.usedHint) points = Math.round(points * 0.8); // hint penalty
+  applyAnswerFeedback(isCorrect, chosen);
+  if(isCorrect){
+    state.score += points;
+    state.correctCount += 1;
+    // update progress and leaderboard
+    const p = getProgress(); p.score = state.score; p.correct = state.correctCount; p.index = state.currentIndex; saveProgress(p);
+    updateLeaderboardEntry(accounts[currentUser].name, accounts[currentUser].phone, state.score);
+    renderLeaderboard();
+    renderBadges();
+  } else {
+    // small penalty for wrong answer maybe - no negative here
+  }
+  // show Next
+  btnNext.style.display = 'inline-block';
+  btnSkip.style.display = 'none';
+  renderStats();
+}
+
+function applyAnswerFeedback(isCorrect, chosenIndex){
+  // visually mark correct/wrong
+  [...optionsList.children].forEach((c, i)=>{
+    if(i === questions[state.currentIndex].ans) c.classList.add('correct');
+    if(i === chosenIndex && !isCorrect) c.classList.add('wrong');
+  });
+  // show message
+  if(isCorrect){
+    hintText.textContent = `Correct! Points awarded.`;
+  } else {
+    hintText.textContent = `Incorrect. Correct answer highlighted.`;
+  }
+}
+
+function revealCorrect(isSkipped=false, msg=''){
+  // highlight correct and show next
+  [...optionsList.children].forEach((c, i)=>{
+    if(i === questions[state.currentIndex].ans) c.classList.add('correct');
+  });
+  hintText.textContent = msg || 'Revealed correct answer.';
+  btnNext.style.display = 'inline-block';
+  btnSkip.style.display = 'none';
+}
+
+btnNext.addEventListener('click', ()=>{
+  // advance index, save progress
+  state.currentIndex++;
+  const p = getProgress();
+  p.index = state.currentIndex;
+  saveProgress(p);
+  if(state.currentIndex >= questions.length) { showCompletion(); return; }
+  loadQuestion(state.currentIndex);
+});
+
+btnSkip.addEventListener('click', ()=>{
+  stopTimer();
+  revealCorrect(true, 'Skipped. No points.');
+});
+
+btnHint.addEventListener('click', ()=>{
+  if(state.usedHint) return;
+  state.usedHint = true;
+  hintText.textContent = questions[state.currentIndex].hint || 'No hint.';
+  // hint reduces points later; visually indicate
+  btnHint.textContent = 'Hint used (-20%)';
+});
+
+/* -------------------------
+   Leaderboard
+   ------------------------- */
+function renderLeaderboard(){
+  const lb = load('leaderboard', []);
+  leaderboardList.innerHTML = '';
+  if(lb.length===0) {
+    leaderboardList.innerHTML = '<div class="small">No entries yet. Be the first!</div>';
+    return;
+  }
+  lb.slice(0,50).forEach((entry, i)=>{
+    const div = document.createElement('div');
+    div.className = 'leader-row';
+    div.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center">${(entry.name||'U')[0]?.toUpperCase()}</div><div><div style="font-weight:600">${entry.name}</div><div class="small">${entry.phone}</div></div></div><div style="text-align:right"><div style="font-weight:700">${entry.score}</div><div class="small">pts</div></div>`;
+    leaderboardList.appendChild(div);
+  });
+}
+
+clearLeaderBtn.addEventListener('click', ()=>{
+  if(confirm('Clear leaderboard for everyone?')){ save('leaderboard', []); renderLeaderboard(); }
+});
+exportLeaderBtn.addEventListener('click', ()=>{
+  const lb = load('leaderboard', []);
+  const blob = new Blob([JSON.stringify(lb, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'leaderboard.json'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* -------------------------
+   Badges & Rewards
+   ------------------------- */
+function renderBadges(){
+  const p = getProgress();
+  const score = p.score || 0;
+  const badges = [];
+  if(score >= 500 && score < 1000) badges.push('Bronze Learner');
+  if(score >= 1000 && score < 2000) badges.push('Silver Scholar');
+  if(score >= 2000) badges.push('Gold Eco Champion');
+  if(p.correct >= 10) badges.push('10 Correct Answers');
+  if(badges.length===0) badgesDiv.innerHTML = '<div class="small">No badges yet — try answering questions to earn badges!</div>';
+  else badgesDiv.innerHTML = badges.map(b=>`<div style="display:inline-block;background:linear-gradient(90deg,var(--accent),var(--accent2));padding:6px 10px;border-radius:8px;margin:6px">${b}</div>`).join('');
+}
+
+/* -------------------------
+   Completion
+   ------------------------- */
+function showCompletion(){
+  stopTimer();
+  const p = getProgress();
+  alert(`Quiz complete! Total points: ${p.score || 0}. Check leaderboard and rewards.`);
+  // reset index to start or keep at end - we'll keep at end
+  // Optionally allow restart
+}
+
+/* -------------------------
+   Load/save on window events
+   ------------------------- */
+window.addEventListener('beforeunload', ()=>{
+  // save progress
+  if(currentUser){
+    const p = getProgress();
+    p.score = state.score;
+    p.correct = state.correctCount;
+    p.index = state.currentIndex;
+    saveProgress(p);
+  }
+});
+
+/* -------------------------
+   Initialize: if currentUser exists, show dashboard
+   ------------------------- */
+(function init(){
+  accounts = load('accounts', accounts);
+  currentUser = load('currentUser', currentUser);
+  if(currentUser && accounts[currentUser]){
+    ensureUserProgress(currentUser);
+    showDashboard();
+  } else {
+    authView.style.display='flex';
+    dashboardView.style.display='none';
+  }
+  // attach small handlers for quick testing
+})();
+
+/* -------------------------
+   Load question from state on first render
+   ------------------------- */
+function loadQuestionAtStart(){
+  loadQuestion(state.currentIndex);
+}
+loadQuestionAtStart();
+
+</script>
+</body>
+</html>

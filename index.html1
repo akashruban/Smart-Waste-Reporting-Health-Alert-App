@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoQuest - Syed Ammal Engineering College</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{background:linear-gradient(135deg,#a8edea,#fed6e3);min-height:100vh;display:flex;justify-content:center;align-items:center;transition:background 1s;}
+.container{width:90%;max-width:900px;background:#fff;border-radius:15px;box-shadow:0 0 20px rgba(0,0,0,0.2);overflow:hidden;}
+header{background:linear-gradient(to right,#185a9d,#43cea2);color:#fff;padding:20px;text-align:center;font-size:1.5em;}
+nav{display:flex;justify-content:space-around;background:#74ebd5;padding:10px;}
+nav button{background:#fff;border:none;padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:bold;transition:0.3s;}
+nav button:hover{background:#ffb6c1;transform:scale(1.1);}
+section{padding:20px;}
+.hidden{display:none;}
+.login-box{display:flex;flex-direction:column;align-items:center;}
+.login-box input{margin:10px;padding:10px;width:70%;border-radius:8px;border:1px solid #ccc;}
+.login-box button{padding:10px 20px;background:#185a9d;color:#fff;border:none;border-radius:8px;cursor:pointer;}
+.login-box button:hover{background:#43cea2;}
+.error{color:red;font-size:0.9em;}
+.dashboard{text-align:center;}
+.quiz-area{margin-top:20px;}
+.question-box{background:#f0f8ff;padding:15px;border-radius:10px;margin-bottom:15px;animation:fadeIn 0.5s;}
+.option{background:#fff;border:1px solid #ccc;padding:10px;border-radius:8px;margin:8px 0;cursor:pointer;transition:0.3s;}
+.option:hover{background:#c3f0ca;transform:scale(1.03);}
+.leaderboard,.profile,.certificate{text-align:center;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:10px;border-bottom:1px solid #ddd;}
+#timer{font-size:18px;font-weight:bold;color:#e91e63;}
+#progressBar{height:10px;width:100%;background:#ddd;border-radius:10px;margin:10px 0;}
+#progressFill{height:10px;width:0;background:linear-gradient(to right,#43cea2,#185a9d);border-radius:10px;transition:width 0.3s;}
+#certificateCanvas{border:1px solid #ccc;margin-top:20px;}
+.download-btn{margin-top:10px;padding:8px 15px;border:none;background:#43cea2;color:#fff;border-radius:8px;cursor:pointer;}
+.download-btn:hover{background:#185a9d;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>🌿 EcoQuest - Syed Ammal Engineering College 🌍</header>
+
+<!-- LOGIN PAGE -->
+<section id="loginPage">
+  <div class="login-box">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Username (max 10 chars)" maxlength="10">
+    <input type="password" id="password" placeholder="Password (max 10 chars)" maxlength="10">
+    <input type="tel" id="phone" placeholder="Phone (10 digits)" maxlength="10">
+    <span id="errorMsg" class="error"></span>
+    <button onclick="login()">Start Adventure</button>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="hidden">
+  <nav>
+    <button onclick="showSection('quizSection')">Quiz</button>
+    <button onclick="showSection('leaderboardSection')">Leaderboard</button>
+    <button onclick="showSection('profileSection')">Profile</button>
+    <button onclick="showSection('certificateSection')">Certificate</button>
+  </nav>
+
+  <div id="quizSection" class="quiz-area hidden">
+    <h2>🌱 Eco Quiz Challenge</h2>
+    <div id="progressBar"><div id="progressFill"></div></div>
+    <p id="timer">Timer: 00s</p>
+    <div id="questionContainer"></div>
+  </div>
+
+  <div id="leaderboardSection" class="leaderboard hidden">
+    <h2>🏆 Leaderboard</h2>
+    <table id="leaderboardTable"><tr><th>Name</th><th>Score</th></tr></table>
+  </div>
+
+  <div id="profileSection" class="profile hidden">
+    <h2>👤 Your Profile</h2>
+    <label>Name:</label><br><input id="profileName" type="text"><br><br>
+    <label>Phone:</label><br><input id="profilePhone" type="tel" maxlength="10"><br><br>
+    <button onclick="saveProfile()">Save Profile</button>
+  </div>
+
+  <div id="certificateSection" class="certificate hidden">
+    <h2>🎓 Certificate of Achievement</h2>
+    <canvas id="certificateCanvas" width="600" height="400"></canvas><br>
+    <button class="download-btn" onclick="generateCertificate()">Generate Certificate</button>
+    <button class="download-btn" onclick="downloadCertificate()">Download</button>
+  </div>
+</section>
+</div>
+
+<script>
+// Global variables
+let currentUser={},score=0,currentQuestion=0,timer,timeLeft=20;
+
+// Quiz questions (15 sample, can expand to 100)
+const questions = [
+{q:"Which gas causes the greenhouse effect?",options:["Oxygen","Carbon Dioxide","Nitrogen","Hydrogen"],correct:1,hint:"Released by burning fuels."},
+{q:"What do plants release during photosynthesis?",options:["Oxygen","Carbon","Nitrogen","Hydrogen"],correct:0,hint:"We breathe it!"},
+{q:"Which energy source is renewable?",options:["Coal","Oil","Solar","Gasoline"],correct:2,hint:"Uses sunlight."},
+{q:"Which action reduces pollution?",options:["Burning waste","Recycling","Deforestation","Open fires"],correct:1,hint:"3R principle!"},
+{q:"Which layer has the ozone?",options:["Stratosphere","Troposphere","Mesosphere","Exosphere"],correct:0,hint:"Above airplanes."},
+{q:"What is deforestation?",options:["Cutting trees","Planting trees","Air cleaning","Recycling"],correct:0,hint:"Removes forests."},
+{q:"Which country first hosted Earth Day?",options:["India","USA","Japan","France"],correct:1,hint:"Started in 1970."},
+{q:"Which animal is endangered due to melting ice?",options:["Polar Bear","Tiger","Lion","Elephant"],correct:0,hint:"Lives in Arctic."},
+{q:"What is acid rain caused by?",options:["Vehicle smoke","Wind","Sun","Water"],correct:0,hint:"Burning fuels."},
+{q:"What does 3R stand for?",options:["Reduce, Reuse, Recycle","Run, Rest, Repeat","Repair, Rebuild, Replace","Replant, Recycle, Repeat"],correct:0,hint:"Waste management principle."},
+{q:"Which renewable energy uses water flow?",options:["Wind","Solar","Hydro","Geothermal"],correct:2,hint:"Dams!"},
+{q:"Which element is essential for plant growth?",options:["Nitrogen","Helium","Gold","Mercury"],correct:0,hint:"Used in fertilizers."},
+{q:"What color bin is for plastic waste?",options:["Green","Blue","Red","Yellow"],correct:2,hint:"Hazardous waste."},
+{q:"Which continent has the Amazon rainforest?",options:["Africa","Asia","South America","Europe"],correct:2,hint:"Brazil!"},
+{q:"Which is the largest source of freshwater?",options:["Rivers","Oceans","Glaciers","Lakes"],correct:2,hint:"Frozen water."},
+{q:"What is the main cause of global warming?",options:["Carbon emissions","Rainfall","Tides","Volcanoes"],correct:0,hint:"Burning fossil fuels."},
+{q:"Which day is celebrated as World Environment Day?",options:["April 22","June 5","March 8","October 2"],correct:1,hint:"UN Environment Programme event."},
+{q:"Which part of the plant absorbs water?",options:["Root","Stem","Leaf","Flower"],correct:0,hint:"Underground part."},
+{q:"Which ecosystem has the highest biodiversity?",options:["Desert","Tundra","Rainforest","Grassland"],correct:2,hint:"Hot and wet climate."},
+{q:"What is the main component of smog?",options:["Dust","Smoke and fog","Steam","Ash"],correct:1,hint:"Mixture of smoke and fog."},
+{q:"What is the unit for measuring noise?",options:["Lumen","Decibel","Hertz","Joule"],correct:1,hint:"Starts with D."},
+{q:"Which gas is responsible for acid rain?",options:["SO2 and NO2","CO2","O3","CH4"],correct:0,hint:"From factories."},
+{q:"Which ocean is the largest?",options:["Atlantic","Pacific","Indian","Arctic"],correct:1,hint:"Covers 1/3 of Earth."},
+{q:"Which process converts waste into new materials?",options:["Recycling","Combustion","Mining","Filtering"],correct:0,hint:"Used for plastics."},
+{q:"Which country has the most forests?",options:["Brazil","Canada","Russia","India"],correct:2,hint:"Largest country on Earth."},
+{q:"Which energy comes from Earth’s heat?",options:["Solar","Wind","Geothermal","Hydro"],correct:2,hint:"Hot springs!"},
+{q:"Which is the cleanest form of energy?",options:["Coal","Nuclear","Solar","Petrol"],correct:2,hint:"No emissions."},
+{q:"Which waste decomposes naturally?",options:["Plastic","Banana peel","Glass","Metal"],correct:1,hint:"Biodegradable."},
+{q:"What causes ozone layer depletion?",options:["CFCs","CO2","NO2","CH4"],correct:0,hint:"Used in old refrigerators."},
+{q:"What is the main source of air pollution in cities?",options:["Vehicles","Farms","Oceans","Mountains"],correct:0,hint:"Daily transport."},
+{q:"Which type of pollution affects aquatic life?",options:["Water","Noise","Air","Light"],correct:0,hint:"Rivers, lakes, seas."},
+{q:"Which human activity leads to desertification?",options:["Deforestation","Reforestation","Composting","Gardening"],correct:0,hint:"Loss of vegetation."},
+{q:"Which species are at the top of the food chain?",options:["Producers","Decomposers","Predators","Herbivores"],correct:2,hint:"Eat others."},
+{q:"What is the study of the environment called?",options:["Ecology","Biology","Geology","Meteorology"],correct:0,hint:"Eco = environment."},
+{q:"What is the main cause of soil erosion?",options:["Wind and water","Fertilizers","Mining","Lava"],correct:0,hint:"Weather agents."},
+{q:"Which practice helps save water?",options:["Rainwater harvesting","Deforestation","Overfishing","Mining"],correct:0,hint:"Storage tanks."},
+{q:"What is compost made of?",options:["Plastic","Organic waste","Sand","Metal"],correct:1,hint:"Kitchen waste."},
+{q:"Which device converts sunlight to electricity?",options:["Turbine","Solar panel","Transformer","Generator"],correct:1,hint:"Used on rooftops."},
+{q:"What type of pollution is caused by loud sound?",options:["Noise","Water","Air","Soil"],correct:0,hint:"Traffic horns."},
+{q:"Which animal is most affected by water pollution?",options:["Fish","Dogs","Birds","Cats"],correct:0,hint:"Lives in water."},
+{q:"What is the best way to dispose of e-waste?",options:["Recycling","Burning","Burying","Throwing in bins"],correct:0,hint:"Special recycling units."},
+{q:"What is the chemical symbol of ozone?",options:["O3","O2","O","CO2"],correct:0,hint:"Three oxygen atoms."},
+{q:"Which renewable resource uses wind?",options:["Hydro","Solar","Wind turbine","Geothermal"],correct:2,hint:"Turbines rotate."},
+{q:"Which natural disaster is caused by earthquakes under the sea?",options:["Tsunami","Hurricane","Flood","Volcano"],correct:0,hint:"Huge waves."},
+{q:"Which organism produces oxygen in oceans?",options:["Plankton","Fish","Crabs","Jellyfish"],correct:0,hint:"Microscopic plants."},
+{q:"What percentage of Earth’s water is fresh?",options:["3%","10%","25%","50%"],correct:0,hint:"Very little!"},
+{q:"What are biodegradable materials?",options:["Plastic","Paper","Glass","Metal"],correct:1,hint:"Easily decomposes."},
+{q:"Which gas do humans exhale?",options:["Oxygen","Carbon Dioxide","Nitrogen","Hydrogen"],correct:1,hint:"Produced during respiration."},
+{q:"Which is the main cause of noise pollution?",options:["Vehicles","Trees","Wind","Rain"],correct:0,hint:"Traffic!"}, 
+{q:"Which forest is called the lungs of the Earth?",options:["Amazon","Congo","Sundarbans","Taiga"],correct:0,hint:"In South America."},
+{q:"What is the main cause of melting glaciers?",options:["Global warming","Wind","Earthquakes","Rain"],correct:0,hint:"Rising temperature."},
+{q:"Which of these is a fossil fuel?",options:["Coal","Wind","Solar","Hydro"],correct:0,hint:"Formed underground."},
+{q:"What is the process of growing plants called?",options:["Agriculture","Mining","Fishing","Recycling"],correct:0,hint:"Farming."},
+{q:"What is the largest living structure on Earth?",options:["Coral reefs","Mountains","Trees","Rocks"],correct:0,hint:"Underwater ecosystems."},
+{q:"What does biodegradable mean?",options:["Breaks down naturally","Lasts forever","Non-degradable","Toxic"],correct:0,hint:"Environment friendly."},
+{q:"Which continent has the least vegetation?",options:["Antarctica","Africa","Asia","Europe"],correct:0,hint:"Coldest."},
+{q:"Which of these is non-renewable?",options:["Wind","Coal","Solar","Hydro"],correct:1,hint:"Finite source."},
+{q:"Which metal is recyclable indefinitely?",options:["Aluminium","Iron","Copper","Silver"],correct:0,hint:"Used in cans."},
+{q:"What is afforestation?",options:["Planting trees","Cutting trees","Burning waste","Mining"],correct:0,hint:"Opposite of deforestation."},
+{q:"Which gas is used by plants in photosynthesis?",options:["Carbon Dioxide","Oxygen","Nitrogen","Helium"],correct:0,hint:"Absorbed from air."},
+{q:"What is the color of the recycling symbol?",options:["Green","Blue","Yellow","Red"],correct:0,hint:"Represents nature."},
+{q:"Which natural resource is limited?",options:["Coal","Wind","Sun","Water"],correct:0,hint:"Fossil-based."},
+{q:"Which pollutant causes smog?",options:["Nitrogen Oxides","Oxygen","Helium","Argon"],correct:0,hint:"Emitted by vehicles."},
+{q:"Which term means loss of species?",options:["Extinction","Evolution","Pollution","Mutation"],correct:0,hint:"Irreversible loss."},
+{q:"Which is the most important pollinator?",options:["Bees","Dogs","Fish","Snakes"],correct:0,hint:"Makes honey."},
+{q:"Which source provides tidal energy?",options:["Sea waves","Sun","Wind","Rivers"],correct:0,hint:"Ocean tides."},
+{q:"Which process turns waste into fertilizer?",options:["Composting","Mining","Filtering","Burning"],correct:0,hint:"Organic recycling."},
+{q:"What is the main cause of species extinction?",options:["Habitat loss","Migration","Floods","Earthquakes"],correct:0,hint:"Cutting forests."},
+{q:"Which gas do vehicles emit?",options:["Carbon Monoxide","Oxygen","Helium","Hydrogen"],correct:0,hint:"Toxic gas."},
+{q:"Which country planted 50 million trees in one day?",options:["India","USA","China","Brazil"],correct:0,hint:"World record!"},
+{q:"Which is the world’s largest rainforest?",options:["Amazon","Congo","Daintree","Taiga"],correct:0,hint:"South America."},
+{q:"What is the chemical formula for water?",options:["H2O","CO2","O2","NaCl"],correct:0,hint:"Two hydrogen atoms."},
+{q:"Which species are called decomposers?",options:["Fungi","Birds","Fish","Mammals"],correct:0,hint:"Breaks waste."},
+{q:"Which fuel causes least pollution?",options:["CNG","Diesel","Coal","Petrol"],correct:0,hint:"Compressed natural gas."},
+{q:"Which planet is called the green planet?",options:["Earth","Mars","Venus","Mercury"],correct:0,hint:"Our home."},
+{q:"Which energy is obtained from animal waste?",options:["Biogas","Solar","Geothermal","Hydro"],correct:0,hint:"Used for cooking."},
+{q:"Which of the following is a greenhouse gas?",options:["Methane","Oxygen","Nitrogen","Argon"],correct:0,hint:"Produced by cattle."},
+{q:"What is the main cause of ocean acidification?",options:["CO2 absorption","Oil spills","Plastic","Overfishing"],correct:0,hint:"Carbon emissions."},
+{q:"Which of the following is not biodegradable?",options:["Plastic","Paper","Food","Cotton"],correct:0,hint:"Synthetic."},
+{q:"Which is the largest desert?",options:["Sahara","Antarctica","Arabian","Gobi"],correct:1,hint:"Frozen desert."},
+{q:"Which device helps save electricity?",options:["LED bulbs","Tubes","Incandescent bulbs","Fans"],correct:0,hint:"Uses less power."},
+{q:"Which process forms clouds?",options:["Evaporation","Condensation","Melting","Freezing"],correct:1,hint:"Water vapor cools."},
+{q:"Which type of pollution affects marine animals?",options:["Water","Noise","Air","Light"],correct:0,hint:"Oil spills."},
+{q:"Which gas do humans need to breathe?",options:["Oxygen","Carbon","Nitrogen","Helium"],correct:0,hint:"Vital gas."},
+{q:"Which is a man-made disaster?",options:["Oil spill","Earthquake","Flood","Cyclone"],correct:0,hint:"Caused by humans."},
+{q:"Which planet has no atmosphere?",options:["Mercury","Venus","Earth","Jupiter"],correct:0,hint:"Closest to sun."},
+{q:"Which of these is an ecosystem?",options:["Forest","Bridge","City","Car"],correct:0,hint:"Natural system."},
+{q:"Which resource is obtained from trees?",options:["Paper","Plastic","Metal","Coal"],correct:0,hint:"From wood pulp."},
+{q:"Which waste can be composted?",options:["Fruit peels","Plastic bags","Glass","Cans"],correct:0,hint:"Organic waste."},
+{q:"What is a rainwater harvesting system used for?",options:["Water storage","Electricity","Mining","Transport"],correct:0,hint:"Saves water."},
+{q:"Which type of pollution causes global warming?",options:["Air","Water","Noise","Light"],correct:0,hint:"Greenhouse gases."},
+{q:"What is the best use of old clothes?",options:["Reuse or donate","Burn","Throw","Bury"],correct:0,hint:"Reduce waste."},
+{q:"Which of these gases is not harmful?",options:["Oxygen","Carbon monoxide","Sulfur dioxide","Methane"],correct:0,hint:"Essential for life."},
+{q:"Which tree gives oxygen day and night?",options:["Peepal","Mango","Neem","Banyan"],correct:0,hint:"Sacred tree."},
+{q:"Which is the main component of air?",options:["Nitrogen","Oxygen","CO2","Helium"],correct:0,hint:"78% of air."},
+{q:"Which of these helps control floods?",options:["Planting trees","Deforestation","Building roads","Burning waste"],correct:0,hint:"Soil absorption."},
+{q:"Which material causes ocean microplastics?",options:["Plastic","Wood","Paper","Glass"],correct:0,hint:"Synthetic polymer."},
+{q:"What is the main source of drinking water?",options:["Groundwater","Sea","River","Rain"],correct:0,hint:"Wells and boreholes."},
+{q:"Which renewable energy uses air flow?",options:["Wind","Solar","Hydro","Geothermal"],correct:0,hint:"Rotating blades."},
+{q:"Which natural disaster releases lava?",options:["Volcano","Flood","Tsunami","Earthquake"],correct:0,hint:"Eruption."},
+{q:"Which is the cleanest fossil fuel?",options:["Natural gas","Coal","Oil","Diesel"],correct:0,hint:"Used for vehicles."},
+{q:"What is the full form of UNEP?",options:["United Nations Environment Programme","Universal Nature Ecology Program","Union for Nature Education Plan","United Nations Energy Policy"],correct:0,hint:"UN’s green wing."}
+];
+
+function login(){
+  const name=document.getElementById('username').value.trim();
+  const pass=document.getElementById('password').value.trim();
+  const phone=document.getElementById('phone').value.trim();
+  const error=document.getElementById('errorMsg');
+  error.textContent="";
+  if(!name||!pass||!phone){error.textContent="All fields required.";return;}
+  if(name.length>10){error.textContent="Username must be max 10 chars.";return;}
+  if(pass.length>10){error.textContent="Password must be max 10 chars.";return;}
+  if(!/^[0-9]{10}$/.test(phone)){error.textContent="Phone must be 10 digits.";return;}
+  currentUser={name,pass,phone,score:0};
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('dashboard').classList.remove('hidden');
+  document.getElementById('profileName').value=name;
+  document.getElementById('profilePhone').value=phone;
+  alert("Welcome "+name+"! Start your EcoQuest 🌱");
+}
+
+function showSection(id){
+  document.querySelectorAll('#dashboard > div').forEach(div=>div.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if(id==='quizSection')loadQuestion();
+  if(id==='leaderboardSection')updateLeaderboard();
+}
+
+function loadQuestion(){
+  const qContainer=document.getElementById('questionContainer');
+  qContainer.innerHTML='';
+  if(currentQuestion<questions.length){
+    const q=questions[currentQuestion];
+    document.getElementById('progressFill').style.width=((currentQuestion/questions.length)*100)+'%';
+    const qBox=document.createElement('div');
+    qBox.className='question-box';
+    qBox.innerHTML=`<h3>${q.q}</h3>
+    <button onclick="alert('Hint: ${q.hint}')">💡 Hint</button>
+    ${q.options.map((opt,i)=>`<div class='option' onclick='checkAnswer(${i})'>${opt}</div>`).join('')}`;
+    qContainer.appendChild(qBox);
+    startTimer();
+  } else {
+    confetti();
+    qContainer.innerHTML=`<h3>🎉 Quiz Completed! Your Score: ${score}</h3>`;
+  }
+}
+
+function startTimer(){
+  clearInterval(timer);timeLeft=20;
+  document.getElementById('timer').textContent="Timer: "+timeLeft+"s";
+  timer=setInterval(()=>{
+    timeLeft--;
+    document.getElementById('timer').textContent="Timer: "+timeLeft+"s";
+    if(timeLeft<=0){clearInterval(timer);nextQuestion();}
+  },1000);
+}
+
+function checkAnswer(i){
+  const correct=questions[currentQuestion].correct;
+  if(i===correct){score+=10;alert("✅ Correct! +10 points");}
+  else alert("❌ Wrong Answer!");
+  nextQuestion();
+}
+
+function nextQuestion(){currentQuestion++;loadQuestion();}
+
+function updateLeaderboard(){
+  const table=document.getElementById('leaderboardTable');
+  const row=document.createElement('tr');
+  row.innerHTML=`<td>${currentUser.name}</td><td>${score}</td>`;
+  table.appendChild(row);
+}
+
+function saveProfile(){
+  currentUser.name=document.getElementById('profileName').value;
+  currentUser.phone=document.getElementById('profilePhone').value;
+  alert("Profile updated!");
+}
+
+function generateCertificate(){
+  const c=document.getElementById('certificateCanvas');
+  const ctx=c.getContext('2d');
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,600,400);
+  ctx.fillStyle="#43cea2";ctx.font="28px Poppins";ctx.fillText("Certificate of Achievement",140,100);
+  ctx.fillStyle="#000";ctx.font="20px Poppins";
+  ctx.fillText("This certifies that",220,160);
+  ctx.font="24px bold Poppins";ctx.fillText(currentUser.name,230,200);
+  ctx.font="20px Poppins";
+  ctx.fillText("completed the EcoQuest with a score of "+score,130,250);
+  ctx.font="18px italic Poppins";
+  ctx.fillText("Syed Ammal Engineering College",180,320);
+}
+
+function downloadCertificate(){
+  const canvas=document.getElementById('certificateCanvas');
+  const link=document.createElement('a');
+  link.download=currentUser.name+"_certificate.png";
+  link.href=canvas.toDataURL();
+  link.click();
+}
+
+function confetti(){
+  const duration=2*1000,end=Date.now()+duration;
+  (function frame(){
+    const colors=['#43cea2','#ffb6c1','#74ebd5','#185a9d'];
+    const confetti=document.createElement('div');
+    confetti.style.position='fixed';
+    confetti.style.top=Math.random()*100+'%';
+    confetti.style.left=Math.random()*100+'%';
+    confetti.style.width='8px';confetti.style.height='8px';
+    confetti.style.background=colors[Math.floor(Math.random()*colors.length)];
+    confetti.style.borderRadius='50%';confetti.style.opacity='0.8';
+    confetti.style.animation='fall 2s linear';
+    document.body.appendChild(confetti);
+    setTimeout(()=>confetti.remove(),2000);
+    if(Date.now()<end)requestAnimationFrame(frame);
+  })();
+}
+</script>
+</body>
+</html>

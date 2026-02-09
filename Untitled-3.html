@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoQuest - Syed Ammal Engineering College</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green1: #4ade80;
+  --green2: #16a34a;
+  --blue1: #38bdf8;
+  --blue2: #2563eb;
+  --pink: #ec4899;
+}
+* {box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif;}
+body {
+  background: radial-gradient(circle at top left,#c6f6d5,#93c5fd);
+  min-height:100vh;display:flex;justify-content:center;align-items:center;overflow:hidden;
+}
+
+/* Card Container */
+.container {
+  width:90%;max-width:900px;background:white;border-radius:20px;
+  box-shadow:0 0 30px rgba(0,0,0,0.2);padding:25px;text-align:center;
+  animation:fadeIn 1s ease;
+}
+@keyframes fadeIn {from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+/* Inputs & Buttons */
+input {
+  width:80%;padding:10px;margin:10px 0;border-radius:10px;border:1px solid #ccc;
+  transition:0.3s;
+}
+input:focus {border-color:var(--green2);box-shadow:0 0 10px #4ade80;}
+
+button {
+  background:linear-gradient(45deg,var(--blue1),var(--green2));
+  color:white;border:none;padding:10px 20px;border-radius:15px;cursor:pointer;
+  margin:10px;font-weight:600;transition:0.3s;box-shadow:0 0 10px rgba(0,0,0,0.2);
+}
+button:hover {transform:scale(1.05);box-shadow:0 0 20px #4ade80;}
+
+.hidden {display:none;}
+
+/* Navbar */
+.navbar {
+  display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(45deg,var(--green2),var(--blue2));
+  color:white;padding:10px 20px;border-radius:12px;margin-bottom:15px;
+}
+.logout-btn {
+  background:#dc2626;border:none;padding:8px 15px;border-radius:10px;color:white;font-weight:600;
+}
+.logout-btn:hover {background:#b91c1c;}
+
+/* Quiz */
+.question-box {
+  background:#f0fdf4;border-radius:15px;padding:20px;margin:15px 0;
+  border:2px solid #bbf7d0;
+}
+.option {
+  background:#d9f99d;margin:8px;padding:12px;border-radius:10px;cursor:pointer;
+  transition:0.3s;font-weight:500;
+}
+.option:hover {background:#bef264;}
+.correct {background:#4ade80 !important;color:white;}
+.wrong {background:#f87171 !important;color:white;}
+
+/* Timer Circle */
+#timerCircle {
+  width:80px;height:80px;border-radius:50%;border:6px solid #86efac;
+  display:flex;justify-content:center;align-items:center;margin:10px auto;font-weight:700;
+}
+
+/* Leaderboard */
+#leaderboard ol {text-align:left;margin-left:25%;font-size:1.1em;}
+#leaderboard li {margin:8px 0;}
+.medal {font-size:1.2em;margin-right:10px;}
+
+/* Profile */
+.profile-card {
+  background:#e0f2fe;border-radius:15px;padding:20px;text-align:center;
+}
+.profile-card img {width:80px;height:80px;border-radius:50%;margin:10px 0;object-fit:cover;}
+.profile-card input {width:70%;}
+
+/* Certificate */
+#certificate {
+  background:#faf5ff;padding:20px;border-radius:15px;
+}
+.certificate-box {
+  border:3px double #9333ea;padding:25px;border-radius:15px;background:white;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- LOGIN -->
+  <div id="loginPage">
+    <h1 style="color:var(--green2)">EcoQuest 🌿</h1>
+    <h3 style="color:var(--blue2)">Syed Ammal Engineering College</h3>
+    <p>Enter your details to begin your eco adventure!</p>
+    <input type="text" id="username" placeholder="Username (max 10 chars)" maxlength="10"><br>
+    <input type="password" id="password" placeholder="Password (max 10 chars)" maxlength="10"><br>
+    <input type="tel" id="phone" placeholder="Phone (10 digits)" maxlength="10"><br>
+    <p id="errorMsg" style="color:red;"></p>
+    <button onclick="login()">Login</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="hidden">
+    <div class="navbar">
+      <h2>EcoQuest Dashboard</h2>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+    <h3>Welcome, <span id="userDisplay"></span> 🌎</h3>
+    <button onclick="startQuiz()">🎯 Start Quiz</button>
+    <button onclick="openProfile()">👤 Profile</button>
+    <button onclick="openLeaderboard()">🏆 Leaderboard</button>
+    <button onclick="openCertificate()">🎓 Certificate</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quizSection" class="hidden">
+    <div class="navbar">
+      <h2>Environment Quiz</h2>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+    <div id="quizBox">
+      <div id="timerCircle"><span id="timer">15</span></div>
+      <h3 id="questionText"></h3>
+      <div id="options"></div>
+      <p id="hintText" style="color:#555;"></p>
+      <p>Progress: <span id="progressText"></span></p>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div id="profile" class="hidden">
+    <div class="navbar"><h2>Profile</h2><button class="logout-btn" onclick="logout()">Logout</button></div>
+    <div class="profile-card">
+      <img id="profilePic" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" alt="profile">
+      <input type="file" id="uploadPic" accept="image/*" onchange="loadPic(event)">
+      <input id="editName" placeholder="Edit Username"><br>
+      <input id="editPhone" placeholder="Edit Phone"><br>
+      <button onclick="saveProfile()">💾 Save</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div id="leaderboard" class="hidden">
+    <div class="navbar"><h2>Leaderboard</h2><button class="logout-btn" onclick="logout()">Logout</button></div>
+    <ol id="leaderList"></ol>
+  </div>
+
+  <!-- CERTIFICATE -->
+  <div id="certificate" class="hidden">
+    <div class="navbar"><h2>Certificate</h2><button class="logout-btn" onclick="logout()">Logout</button></div>
+    <div class="certificate-box">
+      <h2 style="color:#7e22ce;">Certificate of Achievement</h2>
+      <p>This certifies that <b id="certName"></b> has successfully completed the <b>EcoQuest</b> environment quiz with a score of <b id="certScore"></b> points.</p>
+      <p><i>Presented by Syed Ammal Engineering College</i></p>
+      <button onclick="downloadCertificate()">⬇ Download Certificate</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const quizData = [
+  { q:"Which gas do plants absorb during photosynthesis?",a:"Carbon dioxide",options:["Oxygen","Carbon dioxide","Nitrogen","Hydrogen"],hint:"We exhale it."},
+  { q:"What layer protects Earth from UV rays?",a:"Ozone Layer",options:["Stratosphere","Ozone Layer","Atmosphere","Troposphere"],hint:"It starts with O."},
+];
+while(quizData.length<100){
+  quizData.push({q:`Environment Quiz Question ${quizData.length+1}?`,a:"Option A",options:["Option A","Option B","Option C","Option D"],hint:"Stay eco!"});
+}
+
+let currentUser="",currentQuestion=0,score=0,timer,leaderboard=[];
+function showSection(id){
+  ["loginPage","dashboard","quizSection","profile","leaderboard","certificate"].forEach(sec=>document.getElementById(sec).classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+}
+function login(){
+  const user=document.getElementById("username").value.trim(),
+  pass=document.getElementById("password").value.trim(),
+  phone=document.getElementById("phone").value.trim();
+  const error=document.getElementById("errorMsg");
+  if(!user||!pass||phone.length!==10){error.textContent="Please fill all fields correctly!";return;}
+  currentUser=user;document.getElementById("userDisplay").textContent=user;showSection("dashboard");
+}
+function logout(){currentUser="";score=0;currentQuestion=0;showSection("loginPage");}
+function startQuiz(){score=0;currentQuestion=0;showSection("quizSection");loadQuestion();}
+function loadQuestion(){
+  if(currentQuestion>=quizData.length){alert("Quiz Completed!");updateLeaderboard();showSection("dashboard");return;}
+  const q=quizData[currentQuestion];
+  document.getElementById("questionText").textContent=q.q;
+  document.getElementById("hintText").textContent="Hint: "+q.hint;
+  const optionsDiv=document.getElementById("options");optionsDiv.innerHTML="";
+  q.options.forEach(opt=>{
+    const div=document.createElement("div");
+    div.classList.add("option");
+    div.textContent=opt;
+    div.onclick=()=>checkAnswer(div,q.a);
+    optionsDiv.appendChild(div);
+  });
+  document.getElementById("progressText").textContent=`${currentQuestion+1}/100`;
+  startTimer();
+}
+function startTimer(){
+  let time=15;const timerEl=document.getElementById("timer");timerEl.textContent=time;
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    time--;timerEl.textContent=time;
+    document.getElementById("timerCircle").style.borderColor=time<5?"#f87171":"#86efac";
+    if(time<=0){clearInterval(timer);currentQuestion++;loadQuestion();}
+  },1000);
+}
+function checkAnswer(el,correct){
+  clearInterval(timer);
+  if(el.textContent===correct){el.classList.add("correct");score+=10;}else{el.classList.add("wrong");}
+  setTimeout(()=>{currentQuestion++;loadQuestion();},800);
+}
+function openProfile(){showSection("profile");document.getElementById("editName").value=currentUser;}
+function loadPic(e){const img=document.getElementById("profilePic");img.src=URL.createObjectURL(e.target.files[0]);}
+function saveProfile(){currentUser=document.getElementById("editName").value;alert("Profile saved!");showSection("dashboard");}
+function updateLeaderboard(){leaderboard.push({name:currentUser,points:score});leaderboard.sort((a,b)=>b.points-a.points);}
+function openLeaderboard(){
+  showSection("leaderboard");
+  const list=document.getElementById("leaderList");list.innerHTML="";
+  leaderboard.forEach((p,i)=>{
+    const li=document.createElement("li");
+    const medal=i===0?"🥇":i===1?"🥈":i===2?"🥉":"🏅";
+    li.innerHTML=`<span class='medal'>${medal}</span>${p.name} - ${p.points} pts`;
+    list.appendChild(li);
+  });
+}
+function openCertificate(){showSection("certificate");document.getElementById("certName").textContent=currentUser;document.getElementById("certScore").textContent=score;}
+function downloadCertificate(){
+  const cert=document.querySelector(".certificate-box").innerText;
+  const blob=new Blob([cert],{type:"text/plain"});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download=`${currentUser}_EcoQuest_Certificate.txt`;
+  link.click();
+}
+</script>
+</body>
+</html>

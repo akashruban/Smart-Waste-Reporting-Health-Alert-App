@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduQuiz - Gamified Learning Platform</title>
+  <style>
+    * {margin:0; padding:0; box-sizing:border-box; font-family:'Poppins', sans-serif;}
+    body {background:linear-gradient(135deg,#74ebd5,#9face6); min-height:100vh; display:flex; justify-content:center; align-items:center;}
+    .container {width:90%; max-width:900px; background:#fff; border-radius:15px; box-shadow:0 0 20px rgba(0,0,0,0.2); overflow:hidden;}
+    header {background:#4e54c8; color:#fff; padding:15px; text-align:center;}
+    nav {display:flex; justify-content:space-around; background:#8f94fb; padding:10px;}
+    nav button {background:#fff; border:none; padding:10px 15px; border-radius:8px; cursor:pointer; font-weight:bold;}
+    nav button:hover {background:#ffb6c1;}
+    section {padding:20px;}
+    .hidden {display:none;}
+    .login-box {display:flex; flex-direction:column; align-items:center;}
+    .login-box input {margin:10px; padding:10px; width:70%; border-radius:8px; border:1px solid #ccc;}
+    .login-box button {padding:10px 20px; background:#4e54c8; color:#fff; border:none; border-radius:8px; cursor:pointer;}
+    .dashboard {text-align:center;}
+    .quiz-area {margin-top:20px;}
+    .question-box {background:#f0f8ff; padding:15px; border-radius:10px; margin-bottom:15px;}
+    .option {background:#fff; border:1px solid #ccc; padding:10px; border-radius:8px; margin:8px 0; cursor:pointer;}
+    .option:hover {background:#e0f7fa;}
+    .leaderboard, .profile, .certificate {text-align:center;}
+    table {width:100%; border-collapse:collapse;}
+    th, td {padding:10px; border-bottom:1px solid #ddd;}
+    #timer {font-size:18px; font-weight:bold; color:#ff5722;}
+    #certificateCanvas {border:1px solid #ccc; margin-top:20px;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>EduQuiz - Gamified Environmental Learning</h1>
+    </header>
+
+    <!-- LOGIN PAGE -->
+    <section id="loginPage">
+      <div class="login-box">
+        <h2>Login</h2>
+        <input type="text" id="username" placeholder="Enter your name" required>
+        <input type="email" id="email" placeholder="Enter your email" required>
+        <button onclick="login()">Start Learning</button>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="hidden">
+      <nav>
+        <button onclick="showSection('quizSection')">Quiz</button>
+        <button onclick="showSection('leaderboardSection')">Leaderboard</button>
+        <button onclick="showSection('profileSection')">Profile</button>
+        <button onclick="showSection('certificateSection')">Certificate</button>
+      </nav>
+
+      <div id="quizSection" class="quiz-area hidden">
+        <h2>Quiz Section</h2>
+        <p id="timer">Timer: 00s</p>
+        <div id="questionContainer"></div>
+      </div>
+
+      <div id="leaderboardSection" class="leaderboard hidden">
+        <h2>Leaderboard</h2>
+        <table id="leaderboardTable">
+          <tr><th>Name</th><th>Score</th></tr>
+        </table>
+      </div>
+
+      <div id="profileSection" class="profile hidden">
+        <h2>Your Profile</h2>
+        <label>Name:</label><br>
+        <input id="profileName" type="text"><br><br>
+        <label>Email:</label><br>
+        <input id="profileEmail" type="email"><br><br>
+        <button onclick="saveProfile()">Save Profile</button>
+      </div>
+
+      <div id="certificateSection" class="certificate hidden">
+        <h2>Certificate</h2>
+        <canvas id="certificateCanvas" width="600" height="400"></canvas><br>
+        <button onclick="generateCertificate()">Generate Certificate</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentUser = {};
+    let score = 0;
+    let currentQuestion = 0;
+    let timer;
+    let timeLeft = 20;
+
+    const questions = [
+      { q: "What is the main gas causing the greenhouse effect?", options: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Hydrogen"], correct: 1, hint: "Plants absorb it." },
+      { q: "Which renewable energy uses sunlight?", options: ["Wind", "Hydro", "Solar", "Geothermal"], correct: 2, hint: "Think of solar panels." },
+      // You can add up to 100 questions similarly
+    ];
+
+    function login() {
+      const name = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      if (name && email) {
+        currentUser = { name, email, score: 0 };
+        document.getElementById('loginPage').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        document.getElementById('profileName').value = name;
+        document.getElementById('profileEmail').value = email;
+        alert("Welcome " + name + "! Click Quiz to start.");
+      } else {
+        alert("Please fill in all fields!");
+      }
+    }
+
+    function showSection(sectionId) {
+      document.querySelectorAll('#dashboard > div').forEach(div => div.classList.add('hidden'));
+      document.getElementById(sectionId).classList.remove('hidden');
+      if (sectionId === 'quizSection') loadQuestion();
+      if (sectionId === 'leaderboardSection') updateLeaderboard();
+    }
+
+    function loadQuestion() {
+      const qContainer = document.getElementById('questionContainer');
+      qContainer.innerHTML = '';
+      if (currentQuestion < questions.length) {
+        const q = questions[currentQuestion];
+        const qBox = document.createElement('div');
+        qBox.className = 'question-box';
+        qBox.innerHTML = `
+          <h3>${q.q}</h3>
+          <button onclick="alert('Hint: ${q.hint}')">Show Hint</button>
+          ${q.options.map((opt,i)=>`<div class='option' onclick='checkAnswer(${i})'>${opt}</div>`).join('')}
+        `;
+        qContainer.appendChild(qBox);
+        startTimer();
+      } else {
+        qContainer.innerHTML = `<h3>Quiz Completed! Your Score: ${score}</h3>`;
+      }
+    }
+
+    function startTimer() {
+      clearInterval(timer);
+      timeLeft = 20;
+      document.getElementById('timer').textContent = "Timer: " + timeLeft + "s";
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer').textContent = "Timer: " + timeLeft + "s";
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          nextQuestion();
+        }
+      }, 1000);
+    }
+
+    function checkAnswer(index) {
+      const correctIndex = questions[currentQuestion].correct;
+      if (index === correctIndex) {
+        score += 10;
+        alert("✅ Correct! +10 points");
+      } else {
+        alert("❌ Wrong Answer!");
+      }
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      currentQuestion++;
+      loadQuestion();
+    }
+
+    function updateLeaderboard() {
+      const table = document.getElementById('leaderboardTable');
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${currentUser.name}</td><td>${score}</td>`;
+      table.appendChild(row);
+    }
+
+    function saveProfile() {
+      currentUser.name = document.getElementById('profileName').value;
+      currentUser.email = document.getElementById('profileEmail').value;
+      alert("Profile updated!");
+    }
+
+    function generateCertificate() {
+      const canvas = document.getElementById('certificateCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0,0,600,400);
+      ctx.fillStyle = "#4e54c8";
+      ctx.font = "28px Poppins";
+      ctx.fillText("Certificate of Achievement", 140,100);
+      ctx.fillStyle = "#000";
+      ctx.font = "20px Poppins";
+      ctx.fillText("This certifies that", 220,160);
+      ctx.font = "24px bold Poppins";
+      ctx.fillText(currentUser.name, 230,200);
+      ctx.font = "20px Poppins";
+      ctx.fillText("has successfully completed the quiz with score: " + score, 100,250);
+      ctx.font = "18px italic Poppins";
+      ctx.fillText("EduQuiz - Environmental Awareness", 160,320);
+    }
+  </script>
+</body>
+</html>

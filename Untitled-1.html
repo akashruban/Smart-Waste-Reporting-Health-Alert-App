@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoQuest - Gamified Environmental Learning</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{background:linear-gradient(135deg,#a8edea,#fed6e3);min-height:100vh;display:flex;justify-content:center;align-items:center;transition:background 1s;}
+.container{width:90%;max-width:900px;background:#fff;border-radius:15px;box-shadow:0 0 20px rgba(0,0,0,0.2);overflow:hidden;}
+header{background:#43cea2;background:linear-gradient(to right,#185a9d,#43cea2);color:#fff;padding:20px;text-align:center;font-size:1.5em;}
+nav{display:flex;justify-content:space-around;background:#74ebd5;padding:10px;}
+nav button{background:#fff;border:none;padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:bold;transition:0.3s;}
+nav button:hover{background:#ffb6c1;transform:scale(1.1);}
+section{padding:20px;}
+.hidden{display:none;}
+.login-box{display:flex;flex-direction:column;align-items:center;}
+.login-box input{margin:10px;padding:10px;width:70%;border-radius:8px;border:1px solid #ccc;}
+.login-box button{padding:10px 20px;background:#185a9d;color:#fff;border:none;border-radius:8px;cursor:pointer;}
+.dashboard{text-align:center;}
+.quiz-area{margin-top:20px;}
+.question-box{background:#f0f8ff;padding:15px;border-radius:10px;margin-bottom:15px;animation:fadeIn 0.5s;}
+.option{background:#fff;border:1px solid #ccc;padding:10px;border-radius:8px;margin:8px 0;cursor:pointer;transition:0.3s;}
+.option:hover{background:#c3f0ca;transform:scale(1.03);}
+.leaderboard,.profile,.certificate{text-align:center;}
+table{width:100%;border-collapse:collapse;}
+th,td{padding:10px;border-bottom:1px solid #ddd;}
+#timer{font-size:18px;font-weight:bold;color:#e91e63;}
+#progressBar{height:10px;width:100%;background:#ddd;border-radius:10px;margin:10px 0;}
+#progressFill{height:10px;width:0;background:linear-gradient(to right,#43cea2,#185a9d);border-radius:10px;transition:width 0.3s;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>🌿 EcoQuest - Learn, Play & Protect the Planet 🌍</header>
+
+<section id="loginPage">
+  <div class="login-box">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Enter your name" required>
+    <input type="email" id="email" placeholder="Enter your email" required>
+    <button onclick="login()">Start Adventure</button>
+  </div>
+</section>
+
+<section id="dashboard" class="hidden">
+  <nav>
+    <button onclick="showSection('quizSection')">Quiz</button>
+    <button onclick="showSection('leaderboardSection')">Leaderboard</button>
+    <button onclick="showSection('profileSection')">Profile</button>
+    <button onclick="showSection('certificateSection')">Certificate</button>
+  </nav>
+
+  <div id="quizSection" class="quiz-area hidden">
+    <h2>🌱 Eco Quiz Challenge</h2>
+    <div id="progressBar"><div id="progressFill"></div></div>
+    <p id="timer">Timer: 00s</p>
+    <div id="questionContainer"></div>
+  </div>
+
+  <div id="leaderboardSection" class="leaderboard hidden">
+    <h2>🏆 Leaderboard</h2>
+    <table id="leaderboardTable"><tr><th>Name</th><th>Score</th></tr></table>
+  </div>
+
+  <div id="profileSection" class="profile hidden">
+    <h2>👤 Your Profile</h2>
+    <label>Name:</label><br><input id="profileName" type="text"><br><br>
+    <label>Email:</label><br><input id="profileEmail" type="email"><br><br>
+    <button onclick="saveProfile()">Save Profile</button>
+  </div>
+
+  <div id="certificateSection" class="certificate hidden">
+    <h2>🎓 Certificate of Achievement</h2>
+    <canvas id="certificateCanvas" width="600" height="400"></canvas><br>
+    <button onclick="generateCertificate()">Generate Certificate</button>
+  </div>
+</section>
+</div>
+
+<script>
+let currentUser={},score=0,currentQuestion=0,timer,timeLeft=20;
+const questions=[
+  {q:"Which gas is primarily responsible for global warming?",options:["Oxygen","Carbon Dioxide","Nitrogen","Helium"],correct:1,hint:"Released by burning fossil fuels."},
+  {q:"What is the process by which plants make food?",options:["Transpiration","Photosynthesis","Respiration","Combustion"],correct:1,hint:"It uses sunlight."},
+  {q:"Which renewable energy uses wind to generate electricity?",options:["Hydro","Solar","Wind","Geothermal"],correct:2,hint:"Windmills!"},
+  {q:"What should you put in a recycling bin?",options:["Plastic bottles","Food waste","Broken glass","Electronics"],correct:0,hint:"Usually marked with ♻️"},
+  {q:"Which of these helps reduce air pollution?",options:["Planting trees","Burning leaves","More cars","Open fires"],correct:0,hint:"They produce oxygen."},
+  {q:"What is Earth’s largest source of freshwater?",options:["Oceans","Glaciers","Lakes","Rivers"],correct:1,hint:"They’re frozen!"},
+  {q:"Which layer of the atmosphere contains the ozone layer?",options:["Stratosphere","Troposphere","Mesosphere","Exosphere"],correct:0,hint:"Above where planes fly."},
+  {q:"Which of these is NOT biodegradable?",options:["Banana peel","Paper","Plastic bag","Cotton cloth"],correct:2,hint:"Made from petroleum."},
+  {q:"What is deforestation?",options:["Cutting down trees","Planting trees","Water pollution","Air cleaning"],correct:0,hint:"It removes forests."},
+  {q:"Which energy is cleanest for the environment?",options:["Coal","Oil","Wind","Gasoline"],correct:2,hint:"It’s renewable."},
+  {q:"What does '3R' stand for?",options:["Reduce, Reuse, Recycle","Run, Rest, Repeat","Reuse, Repair, Replace","Rebuild, Restore, Recycle"],correct:0,hint:"Helps manage waste."},
+  {q:"What causes acid rain?",options:["Volcanic eruption","Vehicle emissions","Forest fire","Ozone depletion"],correct:1,hint:"Burning fuels."},
+  {q:"What is the main component of smog?",options:["Dust","Ozone","Water vapor","Nitrogen"],correct:1,hint:"Bad ozone near ground."},
+  {q:"Which animal is endangered due to melting ice?",options:["Penguin","Polar bear","Kangaroo","Tiger"],correct:1,hint:"Lives in Arctic."},
+  {q:"What should you use instead of plastic bags?",options:["Paper bags","More plastic","Foil","Wood"],correct:0,hint:"Reusable and recyclable."}
+];
+
+function login(){
+  const name=document.getElementById('username').value.trim();
+  const email=document.getElementById('email').value.trim();
+  if(name&&email){
+    currentUser={name,email,score:0};
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
+    document.getElementById('profileName').value=name;
+    document.getElementById('profileEmail').value=email;
+    alert("Welcome "+name+"! Click Quiz to begin your eco journey 🌿");
+  }else alert("Please fill all fields!");
+}
+
+function showSection(id){
+  document.querySelectorAll('#dashboard > div').forEach(div=>div.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if(id==='quizSection')loadQuestion();
+  if(id==='leaderboardSection')updateLeaderboard();
+}
+
+function loadQuestion(){
+  const qContainer=document.getElementById('questionContainer');
+  qContainer.innerHTML='';
+  if(currentQuestion<questions.length){
+    const q=questions[currentQuestion];
+    document.getElementById('progressFill').style.width=((currentQuestion/questions.length)*100)+'%';
+    const qBox=document.createElement('div');
+    qBox.className='question-box';
+    qBox.innerHTML=`<h3>${q.q}</h3>
+      <button onclick="alert('Hint: ${q.hint}')">💡 Hint</button>
+      ${q.options.map((opt,i)=>`<div class='option' onclick='checkAnswer(${i})'>${opt}</div>`).join('')}`;
+    qContainer.appendChild(qBox);
+    startTimer();
+  }else{
+    confetti();
+    qContainer.innerHTML=`<h3>🎉 Quiz Completed! Your Score: ${score}</h3>`;
+  }
+}
+
+function startTimer(){
+  clearInterval(timer);timeLeft=20;
+  document.getElementById('timer').textContent="Timer: "+timeLeft+"s";
+  timer=setInterval(()=>{
+    timeLeft--;
+    document.getElementById('timer').textContent="Timer: "+timeLeft+"s";
+    if(timeLeft<=0){clearInterval(timer);nextQuestion();}
+  },1000);
+}
+
+function checkAnswer(i){
+  const correct=questions[currentQuestion].correct;
+  if(i===correct){score+=10;alert("✅ Correct! +10 points");}
+  else alert("❌ Wrong Answer!");
+  nextQuestion();
+}
+
+function nextQuestion(){currentQuestion++;loadQuestion();}
+
+function updateLeaderboard(){
+  const table=document.getElementById('leaderboardTable');
+  const row=document.createElement('tr');
+  row.innerHTML=`<td>${currentUser.name}</td><td>${score}</td>`;
+  table.appendChild(row);
+}
+
+function saveProfile(){
+  currentUser.name=document.getElementById('profileName').value;
+  currentUser.email=document.getElementById('profileEmail').value;
+  alert("Profile updated!");
+}
+
+function generateCertificate(){
+  const c=document.getElementById('certificateCanvas');
+  const ctx=c.getContext('2d');
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,600,400);
+  ctx.fillStyle="#43cea2";ctx.font="28px Poppins";ctx.fillText("Certificate of Achievement",140,100);
+  ctx.fillStyle="#000";ctx.font="20px Poppins";
+  ctx.fillText("This certifies that",220,160);
+  ctx.font="24px bold Poppins";ctx.fillText(currentUser.name,230,200);
+  ctx.font="20px Poppins";
+  ctx.fillText("completed EcoQuiz with a score of "+score,150,250);
+  ctx.font="18px italic Poppins";ctx.fillText("EcoQuest - Mohamed Sathak Engineering College",100,320);
+}
+
+function confetti(){
+  const duration=2*1000,end=Date.now()+duration;
+  (function frame(){
+    const colors=['#43cea2','#ffb6c1','#74ebd5','#185a9d'];
+    const confetti=document.createElement('div');
+    confetti.style.position='fixed';
+    confetti.style.top=Math.random()*100+'%';
+    confetti.style.left=Math.random()*100+'%';
+    confetti.style.width='8px';confetti.style.height='8px';
+    confetti.style.background=colors[Math.floor(Math.random()*colors.length)];
+    confetti.style.borderRadius='50%';
+    confetti.style.opacity='0.8';
+    confetti.style.animation='fall 2s linear';
+    document.body.appendChild(confetti);
+    setTimeout(()=>confetti.remove(),2000);
+    if(Date.now()<end)requestAnimationFrame(frame);
+  })();
+}
+</script>
+</body>
+</html>

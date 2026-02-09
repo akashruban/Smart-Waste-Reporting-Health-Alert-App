@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoQuest - Gamified Quiz</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Poppins',sans-serif;}
+    body{background:linear-gradient(135deg,#00b09b,#96c93d);min-height:100vh;color:#333;overflow:hidden;}
+
+    /* LOGIN PAGE */
+    #login-page{display:flex;justify-content:center;align-items:center;height:100vh;}
+    .login-container{background:white;padding:30px;border-radius:15px;box-shadow:0 0 20px rgba(0,0,0,0.2);text-align:center;width:300px;}
+    .login-container h2{margin-bottom:20px;color:#00b09b;}
+    .login-container input{width:100%;padding:10px;margin:8px 0;border:2px solid #00b09b;border-radius:8px;}
+    .login-container button{width:100%;padding:10px;border:none;background:#00b09b;color:white;font-size:16px;border-radius:8px;cursor:pointer;}
+    .login-container button:hover{background:#00967e;}
+    .error{color:red;font-size:13px;}
+
+    /* DASHBOARD */
+    #dashboard{display:none;height:100vh;display:flex;}
+    .sidebar{background:#fff;padding:20px;width:250px;display:flex;flex-direction:column;align-items:flex-start;box-shadow:5px 0 15px rgba(0,0,0,0.1);}
+    .sidebar h3{color:#00b09b;margin-bottom:15px;}
+    .sidebar button{width:100%;padding:10px;margin:8px 0;border:none;border-radius:8px;background:#00b09b;color:white;cursor:pointer;font-weight:bold;transition:0.3s;}
+    .sidebar button:hover{background:#007a65;}
+    .content{flex:1;padding:30px;overflow:auto;background:rgba(255,255,255,0.9);border-radius:20px;margin:20px;}
+    .hidden{display:none;}
+    .back-btn{margin-top:20px;padding:10px 15px;border:none;background:#96c93d;color:white;border-radius:8px;cursor:pointer;}
+    .back-btn:hover{background:#7ab72d;}
+
+    /* QUIZ SECTION */
+    .quiz-question{font-size:20px;margin-bottom:10px;}
+    .quiz-options button{display:block;margin:8px 0;padding:10px;width:100%;border:none;border-radius:8px;background:#e8f5e9;cursor:pointer;transition:0.3s;}
+    .quiz-options button:hover{background:#c8e6c9;}
+    .timer{font-weight:bold;color:#e53935;margin-bottom:10px;}
+
+    /* PROFILE */
+    .profile input{padding:8px;margin:8px 0;width:80%;border:1px solid #ccc;border-radius:8px;}
+    .profile button{background:#00b09b;color:white;padding:8px 15px;border:none;border-radius:8px;cursor:pointer;}
+
+    /* LEADERBOARD */
+    .leaderboard table{width:100%;border-collapse:collapse;}
+    .leaderboard th,.leaderboard td{padding:10px;border:1px solid #ccc;text-align:left;}
+    .leaderboard th{background:#00b09b;color:white;}
+
+    /* CERTIFICATE */
+    .certificate{background:white;padding:20px;border-radius:15px;text-align:center;box-shadow:0 0 10px rgba(0,0,0,0.1);}
+    .certificate h2{color:#00b09b;}
+    .download-btn{background:#96c93d;color:white;padding:10px 20px;border:none;border-radius:8px;margin-top:15px;cursor:pointer;}
+    .download-btn:hover{background:#7ab72d;}
+  </style>
+</head>
+<body>
+  <!-- LOGIN PAGE -->
+  <div id="login-page">
+    <div class="login-container">
+      <h2>EcoQuest Login</h2>
+      <input type="text" id="username" placeholder="Username (max 10 chars)">
+      <input type="password" id="password" placeholder="Password (max 10 chars)">
+      <input type="tel" id="phone" placeholder="Phone (10 digits)">
+      <p class="error" id="error"></p>
+      <button onclick="login()">Login</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <div class="sidebar">
+      <h3>EcoQuest</h3>
+      <button onclick="showSection('quiz')">Start Quiz</button>
+      <button onclick="showSection('profile')">Profile</button>
+      <button onclick="showSection('leaderboard')">Leaderboard</button>
+      <button onclick="showSection('certificate')">Certificate</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+
+    <div class="content">
+      <!-- QUIZ -->
+      <div id="quiz" class="section hidden">
+        <div class="timer" id="timer">Time: 30</div>
+        <div class="quiz-question" id="question"></div>
+        <div class="quiz-options" id="options"></div>
+        <div id="hint"></div>
+        <button class="back-btn" onclick="backToDashboard()">Back</button>
+      </div>
+
+      <!-- PROFILE -->
+      <div id="profile" class="section hidden profile">
+        <h2>Your Profile</h2>
+        <input type="text" id="profileName" placeholder="Enter name">
+        <input type="text" id="profileEmail" placeholder="Enter email">
+        <button onclick="saveProfile()">Save</button>
+        <p id="profileSaved"></p>
+        <button class="back-btn" onclick="backToDashboard()">Back</button>
+      </div>
+
+      <!-- LEADERBOARD -->
+      <div id="leaderboard" class="section hidden leaderboard">
+        <h2>Leaderboard</h2>
+        <table>
+          <thead><tr><th>Name</th><th>Score</th></tr></thead>
+          <tbody id="leaderData"></tbody>
+        </table>
+        <button class="back-btn" onclick="backToDashboard()">Back</button>
+      </div>
+
+      <!-- CERTIFICATE -->
+      <div id="certificate" class="section hidden certificate">
+        <h2>Certificate of Achievement</h2>
+        <p>This is to certify that</p>
+        <h3 id="certName">__________</h3>
+        <p>has successfully completed the EcoQuest Quiz</p>
+        <p>with a score of <span id="certScore"></span>/100</p>
+        <p><b>Syed Ammal Engineering College</b></p>
+        <button class="download-btn" onclick="downloadCert()">Download Certificate</button>
+        <button class="back-btn" onclick="backToDashboard()">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let questions=[
+      {q:"What is the main cause of global warming?",a:["Carbon Dioxide","Oxygen","Hydrogen","Nitrogen"],c:0,h:"It’s a greenhouse gas."},
+      {q:"Which gas do plants absorb?",a:["CO2","O2","N2","CH4"],c:0,h:"It’s needed for photosynthesis."},
+      // Add up to 100 environment-based questions as desired...
+    ];
+    for(let i=2;i<100;i++){
+      questions.push({q:`Sample environment question ${i+1}?`,a:["Option A","Option B","Option C","Option D"],c:Math.floor(Math.random()*4),h:"Think about the ecosystem."});
+    }
+
+    let current=0,score=0,timer;  
+
+    function login(){
+      let u=document.getElementById("username").value.trim();
+      let p=document.getElementById("password").value.trim();
+      let ph=document.getElementById("phone").value.trim();
+      let err=document.getElementById("error");
+      if(u==""||p==""||ph==""){err.innerText="All fields required.";return;}
+      if(u.length>10||p.length>10){err.innerText="Max 10 characters allowed.";return;}
+      if(!/^[0-9]{10}$/.test(ph)){err.innerText="Phone must be 10 digits.";return;}
+      document.getElementById("login-page").style.display="none";
+      document.getElementById("dashboard").style.display="flex";
+    }
+
+    function logout(){
+      document.getElementById("dashboard").style.display="none";
+      document.getElementById("login-page").style.display="flex";
+    }
+
+    function showSection(id){
+      document.querySelectorAll(".section").forEach(s=>s.classList.add("hidden"));
+      document.getElementById(id).classList.remove("hidden");
+      if(id==="quiz") startQuiz();
+      if(id==="leaderboard") loadLeaderboard();
+      if(id==="certificate") showCert();
+    }
+
+    function backToDashboard(){
+      document.querySelectorAll(".section").forEach(s=>s.classList.add("hidden"));
+    }
+
+    function startQuiz(){
+      current=0;score=0;
+      showQuestion();
+    }
+
+    function showQuestion(){
+      if(current>=questions.length){
+        alert("Quiz complete!");
+        saveLeaderboard(score);
+        return;
+      }
+      let q=questions[current];
+      document.getElementById("question").innerText=q.q;
+      document.getElementById("hint").innerText="Hint: "+q.h;
+      let opts=document.getElementById("options");
+      opts.innerHTML="";
+      q.a.forEach((opt,i)=>{
+        let btn=document.createElement("button");
+        btn.innerText=opt;
+        btn.onclick=()=>checkAnswer(i);
+        opts.appendChild(btn);
+      });
+      startTimer();
+    }
+
+    function startTimer(){
+      clearInterval(timer);
+      let time=30;
+      document.getElementById("timer").innerText="Time: "+time;
+      timer=setInterval(()=>{
+        time--;
+        document.getElementById("timer").innerText="Time: "+time;
+        if(time<=0){clearInterval(timer);nextQ();}
+      },1000);
+    }
+
+    function checkAnswer(i){
+      clearInterval(timer);
+      if(i===questions[current].c){score++;}
+      nextQ();
+    }
+
+    function nextQ(){current++;showQuestion();}
+
+    function saveProfile(){
+      let name=document.getElementById("profileName").value;
+      let email=document.getElementById("profileEmail").value;
+      localStorage.setItem("userProfile",JSON.stringify({name,email}));
+      document.getElementById("profileSaved").innerText="Profile Saved!";
+    }
+
+    function loadLeaderboard(){
+      let lb=JSON.parse(localStorage.getItem("leaderboard")||"[]");
+      let data=document.getElementById("leaderData");
+      data.innerHTML="";
+      lb.sort((a,b)=>b.score-a.score);
+      lb.forEach(r=>{
+        let row=document.createElement("tr");
+        row.innerHTML=`<td>${r.name}</td><td>${r.score}</td>`;
+        data.appendChild(row);
+      });
+    }
+
+    function saveLeaderboard(score){
+      let prof=JSON.parse(localStorage.getItem("userProfile")||"{}");
+      let name=prof.name||"Guest";
+      let lb=JSON.parse(localStorage.getItem("leaderboard")||"[]");
+      lb.push({name,score});
+      localStorage.setItem("leaderboard",JSON.stringify(lb));
+    }
+
+    function showCert(){
+      let prof=JSON.parse(localStorage.getItem("userProfile")||"{}");
+      document.getElementById("certName").innerText=prof.name||"Guest";
+      document.getElementById("certScore").innerText=score;
+    }
+
+    function downloadCert(){
+      let printWin=window.open("","_blank");
+      printWin.document.write(document.getElementById("certificate").innerHTML);
+      printWin.print();
+    }
+  </script>
+</body>
+</html>
